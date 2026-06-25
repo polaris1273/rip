@@ -25,7 +25,7 @@ static int resolve_and_add_neighbor(neighbor_table_t *nt, const char *addr_str,
 
     struct addrinfo hints, *res;
     memset(&hints, 0, sizeof(hints));
-    hints.ai_family   = AF_INET;
+    hints.ai_family   = AF_UNSPEC;   /* 同时支持 IPv4 和 IPv6 */
     hints.ai_socktype = SOCK_DGRAM;
     hints.ai_flags    = AI_ADDRCONFIG;
 

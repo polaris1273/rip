@@ -36,10 +36,9 @@ typedef struct {
     int  neighbor_count;
 } config_t;
 
-/* ============================================================
- * route — routing table (distance vector / Bellman-Ford)
- * ============================================================ */
-#define MAX_ROUTES        128
+//route table
+//============================================================
+#define MAX_ROUTES 64
 #define INFINITY_HOPS     16
 #define ROUTE_GC_TIMEOUT  120
 
@@ -57,9 +56,8 @@ typedef struct {
     int           count;
 } routing_table_t;
 
-/* ============================================================
- * neighbor — neighbor table and timeout detection
- * ============================================================ */
+//neighbor table
+//============================================================
 #define NEIGHBOR_TIMEOUT 180
 
 typedef struct {
@@ -76,14 +74,11 @@ typedef struct {
     int              count;
 } neighbor_table_t;
 
-/* ============================================================
- * rip — RIP message format and protocol operations
- * ============================================================ */
-#define RIP_CMD_REQUEST          1
-#define RIP_CMD_RESPONSE         2
-#define RIP_CMD_TRIGGERED_UPDATE 3
+//RIP 数据包 结构体
+//=============================================================
 #define RIP_MAX_ENTRIES          25
 
+//__attribute__((packed)) 是 GCC 的一个编译器扩展，用于告诉编译器不要对结构体进行内存对齐优化
 typedef struct __attribute__((packed)) {
     uint32_t dest;
     uint32_t next_hop;
@@ -92,17 +87,13 @@ typedef struct __attribute__((packed)) {
 } rip_entry_t;
 
 typedef struct __attribute__((packed)) {
-    uint8_t  command;
-    uint8_t  version;
     uint16_t entry_count;
 } rip_msg_header_t;
 
-#define RIP_MSG_MAX_SIZE \
-    (sizeof(rip_msg_header_t) + RIP_MAX_ENTRIES * sizeof(rip_entry_t))
+#define RIP_MSG_MAX_SIZE (sizeof(rip_msg_header_t) + RIP_MAX_ENTRIES * sizeof(rip_entry_t))
 
-/* ============================================================
- * init — router lifecycle
- * ============================================================ */
+//router struct
+//============================================================
 typedef struct {
     int       router_id;
     int       udp_fd;
@@ -151,7 +142,7 @@ int  rip_build_dv(routing_table_t *rt, rip_entry_t *entries,
 int  rip_send_dv(int udp_fd, routing_table_t *rt, neighbor_entry_t *neighbor,
                  int for_neighbor_id);
 void rip_periodic_send(int udp_fd, routing_table_t *rt, neighbor_table_t *nt);
-void rip_triggered_update(int udp_fd, routing_table_t *rt, neighbor_table_t *nt);
+
 int  rip_process_update(routing_table_t *rt, neighbor_table_t *nt,
                         int neighbor_idx, rip_entry_t *entries, int count);
 

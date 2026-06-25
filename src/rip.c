@@ -1,5 +1,6 @@
 #include "types.h"
 
+// 准备好RIP距离向量数据包的路由更新信息
 int rip_build_dv(routing_table_t *rt, rip_entry_t *entries,
                  int max_entries, int for_neighbor_id) {
     int count = 0;
@@ -10,26 +11,26 @@ int rip_build_dv(routing_table_t *rt, rip_entry_t *entries,
         e->dest     = htonl(r->dest);
         e->next_hop = htonl(r->next_hop);
 
-        /* 水平分割：从该邻居学到的路由，通告 cost=16 */
+        //水平分割
         if (r->source_neighbor == for_neighbor_id && !r->is_local) {
             e->cost = INFINITY_HOPS;
         } else {
             e->cost = r->cost;
         }
+        //填充字段
         memset(e->padding, 0, sizeof(e->padding));
         count++;
     }
     return count;
 }
 
+// 发送RIP距离向量数据包
 int rip_send_dv(int udp_fd, routing_table_t *rt, neighbor_entry_t *neighbor,
                  int for_neighbor_id) {
     uint8_t buf[RIP_MSG_MAX_SIZE];
+    //划分缓冲区
     rip_msg_header_t *hdr = (rip_msg_header_t *)buf;
     rip_entry_t *entries = (rip_entry_t *)(buf + sizeof(rip_msg_header_t));
-
-    hdr->command = RIP_CMD_RESPONSE;
-    hdr->version = 1;
 
     int count = rip_build_dv(rt, entries, RIP_MAX_ENTRIES, for_neighbor_id);
     hdr->entry_count = htons(count);
@@ -45,6 +46,7 @@ int rip_send_dv(int udp_fd, routing_table_t *rt, neighbor_entry_t *neighbor,
     return 0;
 }
 
+// 发送有效的路由更新信息给所有活跃的邻居
 void rip_periodic_send(int udp_fd, routing_table_t *rt, neighbor_table_t *nt) {
     for (int i = 0; i < nt->count; i++) {
         if (!nt->entries[i].active) continue;
@@ -53,21 +55,14 @@ void rip_periodic_send(int udp_fd, routing_table_t *rt, neighbor_table_t *nt) {
     printf("[LOG] Periodic update sent to all active neighbors\n");
 }
 
-void rip_triggered_update(int udp_fd, routing_table_t *rt,
-                          neighbor_table_t *nt) {
-    for (int i = 0; i < nt->count; i++) {
-        if (!nt->entries[i].active) continue;
-        rip_send_dv(udp_fd, rt, &nt->entries[i], nt->entries[i].id);
-    }
-    printf("[LOG] Triggered update sent\n");
-}
-
+// 处理接收到的RIP路由更新信息
 int rip_process_update(routing_table_t *rt, neighbor_table_t *nt,
                         int neighbor_idx, rip_entry_t *entries, int count) {
     int changed = 0;
     neighbor_entry_t *nb = &nt->entries[neighbor_idx];
     int my_cost_to_nb = nb->cost;
-
+    
+    //遍历该邻居发来的所有路由条目
     for (int i = 0; i < count; i++) {
         uint32_t dest = ntohl(entries[i].dest);
         uint8_t  cost = entries[i].cost;

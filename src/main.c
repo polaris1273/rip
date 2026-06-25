@@ -70,7 +70,7 @@ static void handle_udp_packet(router_t *r) {
 
     if (changed) {
         printf("[LOG] Route table changed, sending triggered update\n");
-        rip_triggered_update(r->udp_fd, &r->rt, &r->nt);
+        rip_periodic_send(r->udp_fd, &r->rt, &r->nt);
     }
 }
 
@@ -145,7 +145,7 @@ static void handle_client_data(router_t *r, client_t *c) {
             int changed = console_process_command(c->fd, &r->rt, &r->nt,
                                                    r->router_id, c->rbuf);
             if (changed) {
-                rip_triggered_update(r->udp_fd, &r->rt, &r->nt);
+                rip_periodic_send(r->udp_fd, &r->rt, &r->nt);
             }
 
             dprintf(c->fd, "> ");
@@ -186,7 +186,7 @@ static void main_loop(router_t *r) {
 
         /* 邻居超时检查 (180s) */
         if (neighbor_check_timeout(&r->nt, &r->rt, now)) {
-            rip_triggered_update(r->udp_fd, &r->rt, &r->nt);
+            rip_periodic_send(r->udp_fd, &r->rt, &r->nt);
         }
 
         /* 路由垃圾回收 (120s) */

@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c ' *)",
+      "Bash(pip install *)",
+      "Bash(sshpass *)",
+      "Read(//c/Program Files/OpenSSH/**)",
+      "Bash(where ssh *)",
+      "Bash(ping *)",
+      "Bash(python *)",
+      "Bash(python3 *)"
+    ]
+  },
+  "enabledPlugins": {
+    "document-skills@anthropic-agent-skills": true
+  }
+}
